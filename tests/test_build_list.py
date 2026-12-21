@@ -210,6 +210,85 @@ class BuildListTest(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][11], "2")
 
+    # -- business (B2B) mode ----------------------------------------------
+
+    JOB_AD = ("Še vedno iščemo kuharja/kuharico za takojšnjo zaposlitev v Celju. Nujno! "
+              "Na prejšnji oglas se ni nihče javil.")
+
+    def add_business_lead(self, **changes):
+        lead = {
+            "audience": "business",
+            "company": {"name": "Gostilna Primer", "website": "https://gostilna-primer.example"},
+            "source": {"platform": "facebook", "kind": "job_ad", "author": "Gostilna Primer",
+                       "author_url": "https://www.facebook.com/gostilnaprimer.example", "group": "Delo Celje in okolica",
+                       "url": "https://www.facebook.com/groups/789/posts/1011/", "posted": "2026-12-18",
+                       "text": self.JOB_AD},
+            "language": "sl",
+            "location": {"country": "SI", "region": "Savinjska", "town": "Celje", "confidence": "high",
+                         "evidence": ["v Celju"]},
+            "intent": 2,
+            "problem": ["Na prejšnji oglas se ni nihče javil"],
+            "wish": ["Še vedno iščemo kuharja/kuharico"],
+            "message": "Pozdravljeni! V skupini ste napisali: »Na prejšnji oglas se ni nihče javil.« "
+                       "Če ne želite, da vam še pišem, mi samo odpišite.",
+            "send_how": "Zasebno sporočilo strani na Facebooku.",
+        }
+        for key, value in changes.items():
+            lead[key] = value
+        self.data["leads"].append(lead)
+        self.data["business"]["audiences"] = ["people", "business"]
+        (self.run_dir / "captures" / "03-facebook-job.json").write_text(
+            json.dumps([{"meta": "Gostilna Primer · 3 d · " + self.JOB_AD}], ensure_ascii=False), encoding="utf-8")
+        self.save()
+
+    def test_business_lead_builds(self):
+        self.add_business_lead()
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("not found in any capture", out)
+        page = (self.run_dir / "lead-list.html").read_text(encoding="utf-8")
+        self.assertIn("data-aud='business'", page)
+        self.assertIn("<span class='aud'>Podjetje</span>", page)
+        self.assertIn("https://gostilna-primer.example", page)
+        self.assertIn("id='faud'", page)                      # filter shown when both kinds exist
+        self.assertIn("zaposlitveni oglas", page)
+        with open(self.run_dir / "lead-list.csv", encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f, delimiter=";"))
+        header = rows[0]
+        biz = [r for r in rows[1:] if r[header.index("Audience")] == "business"]
+        self.assertEqual(len(biz), 1)
+        self.assertEqual(biz[0][header.index("Company")], "Gostilna Primer")
+        self.assertEqual(biz[0][header.index("Score")], "8")    # 2*2 + 2 (Celje) + 2 (3 days)
+
+    def test_no_audience_filter_with_people_only(self):
+        code, out = self.build()
+        self.assertEqual(code, 0, out)
+        page = (self.run_dir / "lead-list.html").read_text(encoding="utf-8")
+        self.assertNotIn("id='faud'", page)
+
+    def test_business_contact_data_rejected(self):
+        self.add_business_lead(company={"name": "Gostilna Primer, info@gostilna.example", "website": ""})
+        code, out = self.build()
+        self.assertEqual(code, 2)
+        self.assertIn("e-mail address or phone number", out)
+
+    def test_business_phone_rejected(self):
+        self.add_business_lead(company={"name": "Gostilna Primer +386 41 123 456", "website": ""})
+        code, out = self.build()
+        self.assertEqual(code, 2)
+
+    def test_business_bad_website_rejected(self):
+        self.add_business_lead(company={"name": "Gostilna Primer", "website": "javascript:alert(1)"})
+        code, out = self.build()
+        self.assertEqual(code, 2)
+        self.assertIn("company.website", out)
+
+    def test_bad_audience_rejected(self):
+        self.add_business_lead(audience="company")
+        code, out = self.build()
+        self.assertEqual(code, 2)
+        self.assertIn("audience must be", out)
+
     def test_english_page(self):
         self.data["business"]["language"] = "en"
         self.save()

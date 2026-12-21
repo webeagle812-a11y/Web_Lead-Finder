@@ -11,6 +11,7 @@ Save it as `<run folder>/leads.json` (UTF-8). The builder (`scripts/build_list.p
     "website": "https://servis-novak.si",
     "sells": "Popravila gospodinjskih aparatov na domu",
     "buyers": "Gospodinjstva v Celju z okolico",
+    "audiences": ["people", "business"],
     "language": "sl",
     "owner_first_name": "Marko",
     "retention_days": 30,
@@ -55,6 +56,24 @@ Save it as `<run folder>/leads.json` (UTF-8). The builder (`scripts/build_list.p
       "message": "Pozdravljeni! ...",
       "short_reply": "...",
       "send_how": "Odgovorite pod objavo v skupini ..."
+    },
+    {
+      "audience": "business",
+      "company": {"name": "Gostilna Primer", "website": "https://gostilna-primer.si"},
+      "source": {"platform": "facebook", "kind": "job_ad", "author": "Gostilna Primer",
+                 "author_url": "https://www.facebook.com/gostilnaprimer", "group": "Delo Celje in okolica",
+                 "url": "https://www.facebook.com/groups/789/posts/1011/", "posted": "2026-12-18", "posted_raw": "3 d",
+                 "text": "Še vedno iščemo kuharja/kuharico za takojšnjo zaposlitev v Celju. Nujno! Na prejšnji oglas se ni nihče javil."},
+      "language": "sl",
+      "location": {"country": "SI", "region": "Savinjska", "town": "Celje", "confidence": "high", "evidence": ["v Celju"]},
+      "intent": 2,
+      "problem": ["Na prejšnji oglas se ni nihče javil"],
+      "wish": ["Še vedno iščemo kuharja/kuharico"],
+      "objection": [],
+      "why": "Restavracija ne najde kuharja; ponovljen nujni oglas.",
+      "message": "Pozdravljeni! ...",
+      "short_reply": "",
+      "send_how": "Pošljite zasebno sporočilo strani restavracije na Facebooku."
     }
   ],
   "insights": [
@@ -79,17 +98,20 @@ Save it as `<run folder>/leads.json` (UTF-8). The builder (`scripts/build_list.p
   - `national`: give `countries`.
   - `europe`: give `countries`, or `["EU"]` for all 27 member states, or `["EUROPE"]` for no country filter.
 - People whose known country isn't in `countries` are dropped and reported.
+- `audiences` (optional): `["people"]`, `["business"]` or both; shown on the list page.
 
 **source**
 - `platform`: one of `facebook`, `instagram`, `tiktok`, `youtube`, `forum`, `classifieds`, `other`.
 - `site`: the display name, for example "med.over.net", "Bolha", "willhaben". Needed for `forum`, `classifieds` and `other`.
-- `kind`: `post`, `comment`, `wanted_ad` or `forum_post`.
+- `kind`: `post`, `comment`, `wanted_ad`, `forum_post` or `job_ad` (a job advert, in business mode).
 - `url` and `author_url`: must start with `http://` or `https://`. `author_url` may be empty.
 - `posted`: an ISO date (`YYYY-MM-DD`, or `YYYY-MM` if only the month is known), or empty if it's unknown. `posted_raw` is the text the page showed.
 - `text`: exactly what the person wrote (copied from a capture). For a comment, `on` describes the post it was under.
 - `group` and `author_location`: only when they exist. They are allowed as location evidence.
 
 **lead**
+- `audience`: `person` (default) or `business` (business mode, see `business-leads.md`).
+- `company` (business leads): `{"name": "Gostilna Primer d.o.o.", "website": "https://..."}`. `website` is the company's own site, may be empty, and must be an http(s) link. Never put a personal e-mail address or phone number here.
 - `intent`: `3` asking for it now, `2` has the problem, `1` mentions the topic.
 - `location.confidence`: `high`, `medium`, `low` or `unknown`. Each `evidence` string must appear in the text, `on.text`, `group`, `author_location` or the url. `country` is a two-letter code.
 - `problem`, `wish`, `objection`: exact quotes from `source.text`, at least one in total. Each quote is at least two words. Surrounding quotation marks and a leading or trailing "..." are allowed. Changes in letter case are not.

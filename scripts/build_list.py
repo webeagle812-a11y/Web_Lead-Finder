@@ -35,7 +35,9 @@ PLATFORMS = {
     "forum": "Forum", "classifieds": "Classifieds", "other": "Web",
 }
 NEEDS_SITE = {"forum", "classifieds", "other"}
-KINDS = {"post", "comment", "wanted_ad", "forum_post"}
+KINDS = {"post", "comment", "wanted_ad", "forum_post", "job_ad"}
+AUDIENCES = ("person", "business")
+CONTACT_DATA = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?:\+|00)\d[\d /-]{7,}\d")
 CONFIDENCE = {"high", "medium", "low", "unknown"}
 QUOTE_KEYS = ("problem", "wish", "objection")
 EU = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV",
@@ -92,7 +94,8 @@ UI = {
         "insights": "What people around you say (no names kept)",
         "footer": "Made with the Web_Lead Finder skill for Claude. Read from public pages in your own browser; "
                   "nothing was liked, followed or sent.",
-        "kind": {"comment": "comment", "post": "post", "wanted_ad": "wanted ad", "forum_post": "forum post"},
+        "kind": {"comment": "comment", "post": "post", "wanted_ad": "wanted ad", "forum_post": "forum post", "job_ad": "job ad"},
+        "aud": {"person": "Person", "business": "Business"}, "any_aud": "People and businesses",
         "intent": {3: "asking for it now", 2: "has the problem", 1: "mentions the topic"},
         "prio": "Priority", "no_name": "name not shown", "platforms": {},
     },
@@ -119,7 +122,9 @@ UI = {
         "insights": "Kaj pravijo ljudje v vaši okolici (brez imen)",
         "footer": "Izdelano s Claudovo veščino Web_Lead Finder. Prebrano z javnih strani v vašem brskalniku; "
                   "nič ni bilo všečkano, sledeno ali poslano.",
-        "kind": {"comment": "komentar", "post": "objava", "wanted_ad": "oglas »iščem«", "forum_post": "objava na forumu"},
+        "kind": {"comment": "komentar", "post": "objava", "wanted_ad": "oglas »iščem«", "forum_post": "objava na forumu",
+                 "job_ad": "zaposlitveni oglas"},
+        "aud": {"person": "Posameznik", "business": "Podjetje"}, "any_aud": "Posamezniki in podjetja",
         "intent": {3: "išče zdaj", 2: "ima težavo", 1: "omenja temo"},
         "prio": "Prednost", "no_name": "ime ni prikazano", "platforms": {"forum": "Forumi", "classifieds": "Oglasi", "other": "Splet"},
     },
@@ -381,6 +386,24 @@ def check_lead(i, lead, area, today, max_age, corpus, strict, problems, drops, w
     if age is not None and age < -1:
         problems.add(tag, "source.posted is in the future")
 
+    audience = (lead.get("audience") or "person").strip().lower()
+    if audience not in AUDIENCES:
+        problems.add(tag, 'audience must be "person" or "business"')
+        audience = "person"
+    comp = lead.get("company") or {}
+    if not isinstance(comp, dict):
+        problems.add(tag, "company must be an object with name and website")
+        comp = {}
+    company = (comp.get("name") or "").strip()
+    company_site = safe_url(comp.get("website"))
+    if company_site is None:
+        problems.add(tag, "company.website must be the company's own http(s) link, or empty")
+        company_site = ""
+    if CONTACT_DATA.search(company) or "@" in (company_site or ""):
+        problems.add(tag, "company holds an e-mail address or phone number; store only the company name and website")
+    if audience == "business" and not (company or src.get("author")):
+        problems.add(tag, "a business lead needs company.name (or source.author)")
+
     pts_place, outside = place_points(loc, area)
     if outside:
         drops.append("%s: in %s, outside the service area" % (tag, loc["country"]))
@@ -402,7 +425,8 @@ def check_lead(i, lead, area, today, max_age, corpus, strict, problems, drops, w
         "language": (lead.get("language") or "").strip(), "loc": loc, "intent": intent,
         "sensitive": bool(lead.get("sensitive")), "why": (lead.get("why") or "").strip(),
         "message": message, "short": short, "send_how": (lead.get("send_how") or "").strip(),
-        "score": score, "prio": prio, "verified": verified, **quotes,
+        "score": score, "prio": prio, "verified": verified, "audience": audience,
+        "company": company, "company_site": company_site, **quotes,
     }
 
 
@@ -442,7 +466,8 @@ def write_csv(path, rows, sep, lang):
         w.writerow(["Priority", "Score", "Name", "Source", "Kind", "Town", "Region", "Country", "Location confidence",
                     "Location evidence", "Posted", "Intent", "Biggest problem", "What they wish they had",
                     "What's stopping them", "Direct message", "Short public reply", "How to send", "Post link",
-                    "Profile link", "Language", "Checked against capture", "Their full text"])
+                    "Profile link", "Language", "Checked against capture", "Audience", "Company",
+                    "Company website", "Their full text"])
         for r in rows:
             loc = r["loc"]
             w.writerow([csv_cell(x) for x in [
@@ -451,7 +476,8 @@ def write_csv(path, rows, sep, lang):
                 " | ".join(loc["evidence"]), r["posted"].isoformat() if r["posted"] else r["posted_raw"], r["intent"],
                 " | ".join(r["problem"]), " | ".join(r["wish"]), " | ".join(r["objection"]), r["message"], r["short"],
                 r["send_how"], r["url"], r["author_url"], r["language"],
-                {True: "yes", False: "NO", None: "no capture"}[r["verified"]], r["text"]]])
+                {True: "yes", False: "NO", None: "no capture"}[r["verified"]], r["audience"], r["company"],
+                r["company_site"], r["text"]]])
 
 
 CSS = """
@@ -485,6 +511,7 @@ details{margin:10px 0 0;font-size:14px;color:var(--muted)}details p{white-space:
 .btn{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;border:1px solid var(--accent);background:var(--accent);color:#fff}
 .btn.ghost{background:transparent;color:var(--accent)}.chk{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
 textarea.notes{width:100%;margin-top:10px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);min-height:38px}
+.biz{margin:0 0 6px;font-weight:600}.biz a{color:var(--accent)}.aud{font-size:12px;font-weight:700;letter-spacing:.03em;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:2px 7px;margin-right:6px}
 .ver{font-size:12px;color:var(--muted);margin-top:8px}.ver.bad{color:var(--warn)}
 .ins{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:24px 0}.ins h2{font-size:20px;margin:0 0 8px}
 .ins h3{font-size:16px;margin:12px 0 4px}footer{color:var(--muted);font-size:13px;margin-top:28px}
@@ -493,8 +520,8 @@ textarea.notes{width:100%;margin-top:10px;font:inherit;font-size:14px;border:1px
 JS = """
 const KEY='web-lead-finder:'+document.body.dataset.run;let st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-const cards=[...document.querySelectorAll('.card')];const f={p:'all',prio:'all',reg:'all',hide:false};
-function apply(){cards.forEach(c=>{const s=st[c.dataset.id]||{};const ok=(f.p==='all'||c.dataset.p===f.p)&&(f.prio==='all'||c.dataset.prio===f.prio)&&(f.reg==='all'||c.dataset.reg===f.reg)&&!(f.hide&&(s.sent||s.skip));c.style.display=ok?'':'none'})}
+const cards=[...document.querySelectorAll('.card')];const f={p:'all',prio:'all',reg:'all',aud:'all',hide:false};
+function apply(){cards.forEach(c=>{const s=st[c.dataset.id]||{};const ok=(f.p==='all'||c.dataset.p===f.p)&&(f.prio==='all'||c.dataset.prio===f.prio)&&(f.reg==='all'||c.dataset.reg===f.reg)&&(f.aud==='all'||c.dataset.aud===f.aud)&&!(f.hide&&(s.sent||s.skip));c.style.display=ok?'':'none'})}
 cards.forEach(c=>{const s=st[c.dataset.id]=st[c.dataset.id]||{};const sent=c.querySelector('.sent'),skip=c.querySelector('.skip'),note=c.querySelector('.notes');
 const mark=()=>c.classList.toggle('done',!!(s.sent||s.skip));sent.checked=!!s.sent;skip.checked=!!s.skip;note.value=s.note||'';mark();
 sent.addEventListener('change',()=>{s.sent=sent.checked;mark();save();apply()});skip.addEventListener('change',()=>{s.skip=skip.checked;mark();save();apply()});
@@ -503,7 +530,8 @@ document.querySelectorAll('button.copy').forEach(b=>b.addEventListener('click',a
 try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
 const o=b.textContent;b.textContent=b.dataset.ok;setTimeout(()=>b.textContent=o,1400)}));
 document.querySelectorAll('.filters button[data-p]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filters button[data-p]').forEach(x=>x.classList.remove('on'));b.classList.add('on');f.p=b.dataset.p;apply()}));
-const ps=document.getElementById('fprio'),rs=document.getElementById('freg'),hd=document.getElementById('fhide');
+const ps=document.getElementById('fprio'),rs=document.getElementById('freg'),hd=document.getElementById('fhide'),as=document.getElementById('faud');
+as&&as.addEventListener('change',()=>{f.aud=as.value;apply()});
 ps&&ps.addEventListener('change',()=>{f.prio=ps.value;apply()});rs&&rs.addEventListener('change',()=>{f.reg=rs.value;apply()});hd&&hd.addEventListener('change',()=>{f.hide=hd.checked;apply()});
 """
 
@@ -522,6 +550,8 @@ def place_label(loc, lang):
 def write_html(path, rows, insights, biz, ui, lang, today, delete_by, run_id):
     name = biz.get("name") or biz.get("website") or "your business"
     per_platform, per_prio, regions = {}, {"A": 0, "B": 0, "C": 0}, {}
+    per_aud = {a: sum(1 for r in rows if r["audience"] == a) for a in AUDIENCES}
+    both = all(per_aud.values())
     for r in rows:
         per_platform[r["platform"]] = per_platform.get(r["platform"], 0) + 1
         per_prio[r["prio"]] += 1
@@ -537,7 +567,8 @@ def write_html(path, rows, insights, biz, ui, lang, today, delete_by, run_id):
                                                  e(ui["found"].format(date=fmt_date(today, lang)))),
          "<div class='stats'>%s%s</div>" % (
              "".join("<span class='stat'>%s %s: <b>%d</b></span>" % (e(ui["prio"]), p, n) for p, n in per_prio.items() if n),
-             "".join("<span class='stat'>%s: <b>%d</b></span>" % (e(ui["platforms"].get(p, PLATFORMS[p])), n) for p, n in per_platform.items())),
+             "".join("<span class='stat'>%s: <b>%d</b></span>" % (e(ui["platforms"].get(p, PLATFORMS[p])), n) for p, n in per_platform.items())
+             + ("".join("<span class='stat'>%s: <b>%d</b></span>" % (e(ui["aud"][a]), n) for a, n in per_aud.items()) if both else "")),
          "<div class='note'>%s</div>" % ui["nothing_sent"],
          "<div class='note priv'>%s</div>" % ui["privacy"].format(date=e(fmt_date(delete_by, lang)))]
     flt = ["<div class='filters'><button class='on' data-p='all'>%s (%d)</button>" % (e(ui["all"]), len(rows))]
@@ -547,6 +578,9 @@ def write_html(path, rows, insights, biz, ui, lang, today, delete_by, run_id):
     if regions:
         flt.append("<select id='freg'><option value='all'>%s</option>%s</select>" % (
             e(ui["any_region"]), "".join("<option value='%s'>%s (%d)</option>" % (e(k), e(k), v) for k, v in sorted(regions.items()))))
+    if both:
+        flt.append("<select id='faud'><option value='all'>%s</option>%s</select>" % (
+            e(ui["any_aud"]), "".join("<option value='%s'>%s (%d)</option>" % (a, e(ui["aud"][a]), n) for a, n in per_aud.items())))
     flt.append("<label><input type='checkbox' id='fhide'> %s</label></div>" % e(ui["hide_done"]))
     o.append("".join(flt))
 
@@ -556,8 +590,13 @@ def write_html(path, rows, insights, biz, ui, lang, today, delete_by, run_id):
                if r["author_url"] else e(r["author"] or ui["no_name"]))
         when = fmt_date(r["posted"], lang) if r["posted"] else (r["posted_raw"] or ui["date_unknown"])
         badge = r["site"] if r["platform"] in NEEDS_SITE else PLATFORMS[r["platform"]]
-        o.append("<article class='card' data-id='%s' data-p='%s' data-prio='%s' data-reg='%s'>" % (
-            e(r["id"]), r["platform"], r["prio"], e(loc["region"] or loc["town"] or "")))
+        o.append("<article class='card' data-id='%s' data-p='%s' data-prio='%s' data-reg='%s' data-aud='%s'>" % (
+            e(r["id"]), r["platform"], r["prio"], e(loc["region"] or loc["town"] or ""), r["audience"]))
+        if r["audience"] == "business":
+            cname = r["company"] or r["author"]
+            clink = ("<a href='%s' target='_blank' rel='noopener noreferrer'>%s</a>" % (e(r["company_site"]), e(cname))
+                     if r["company_site"] else e(cname))
+            o.append("<p class='biz'><span class='aud'>%s</span> %s</p>" % (e(ui["aud"]["business"]), clink))
         o.append("<div class='top'><span class='prio %s' title='%s %d'>%s</span><span class='badge %s'>%s</span>"
                  "<span class='who'>%s</span><span class='when'>%s &middot; %s &middot; %s</span></div>" % (
                      r["prio"], e(ui["prio"]), r["score"], r["prio"], r["platform"], e(badge.upper()), who,

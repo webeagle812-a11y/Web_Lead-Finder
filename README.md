@@ -15,6 +15,8 @@ For each person you get:
 - a **personal message in their language** (Slovenian, German, Croatian, Italian, English...), plus a short public reply;
 - a **priority** (A, B or C) based on how urgently they need it, how close they are, and how recent the post is.
 
+**Business customers too (B2B mode).** Add `delodajalci`, `podjetja` or `B2B` and it looks for businesses that show the problem instead, for example employers who keep reposting a job ad or write "ne najdemo delavcev". It skips competitors such as other job portals and agencies, writes formal messages, and never collects e-mail addresses or phone numbers.
+
 **It never sends anything.** You get a list page with "Copy message" buttons, and you send each message yourself.
 
 > 🇸🇮 **Na kratko:** Vpišite `/web-lead-finder vasa-stran.si Celje`. Claude v vašem brskalniku pregleda lokalne skupine na Facebooku, Instagram, TikTok, YouTube, forume (npr. med.over.net, Slo-Tech) in oglase »iščem« (npr. Bolha). Poišče ljudi iz vašega kraja, ki iščejo to, kar ponujate, in vsakemu napiše osebno sporočilo v slovenščini (z vikanjem). Nič ne pošlje sam: sporočila pošljete vi.
@@ -31,7 +33,8 @@ For each person you get:
 | Privacy | none | GDPR-minded: as little data as possible, a delete-by date, page copies deleted, care with special categories, opt-out line in messages, a privacy notice template |
 | Spreadsheet | comma CSV, `@names` break Excel | semicolon CSV for European Excel; formula cells neutralised |
 | List page | "sent" ticks clash between people on the same post | each person has their own id; notes, "not a fit", filters by priority and region; Slovenian or English |
-| Tests | none | 22 automated tests |
+| Business customers | always skipped | B2B mode: employers and other businesses that show the problem, with company name and website, and a people/business filter |
+| Tests | none | 28 automated tests |
 
 ## Install
 
@@ -55,6 +58,7 @@ The file must end up at `~/.claude/skills/web-lead-finder/SKILL.md`. Start a new
 /web-lead-finder servis-novak.si Celje
 /web-lead-finder mojaspletna.si Slovenija
 /web-lead-finder shop.at "Avstrija, Slovenija"
+/web-lead-finder jobflick.com Slovenija delodajalci
 ```
 
 A run takes a few minutes. The list is saved in a `web-lead-finder/<site>-<date>/` folder in the folder Claude is working in.
@@ -80,6 +84,7 @@ A run takes a few minutes. The list is saved in a `web-lead-finder/<site>-<date>
 - `references/browsing.md`: how to read each site, including its Slovenian interface.
 - `references/messages.md`: writing messages in the person's language.
 - `references/privacy.md`: GDPR, ZVOP-2, ZEKom-2 and a privacy-notice template.
+- `references/business-leads.md`: business (B2B) mode: who counts, where to look, intent and messages.
 - `references/leads-format.md`: the `leads.json` format and how people are ranked.
 - `scripts/build_list.py`: checks everything and builds `lead-list.html` and `lead-list.csv` (Python standard library only).
 - `tests/` and `examples/sample-run/`: tests and a sample run. Run the tests with `python -m unittest discover -s tests`.

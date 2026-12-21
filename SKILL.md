@@ -1,11 +1,11 @@
 ---
 name: web-lead-finder
-description: Finds real local people in Slovenia and the rest of Europe who have publicly posted that they need what a business sells. It reads local Facebook groups, Instagram, TikTok, YouTube, local forums and "wanted" ads in the user's own browser, works out where each person is (town, region, country) from evidence it can show, and writes each of them a short personal message in their own language (Slovenian, German, Croatian, Italian, English and more). Every quote is checked against a saved copy of the page, and the result is a ranked lead list built with GDPR in mind. It never sends, posts, likes or messages anything. Use for /web-lead-finder followed by a website (optionally a town, region or country), or when someone asks to find local customers, leads or buyers in Slovenia or Europe ("najdi stranke", "poišči potencialne kupce", "find customers near me").
+description: Finds real local people in Slovenia and the rest of Europe who have publicly posted that they need what a business sells. It reads local Facebook groups, Instagram, TikTok, YouTube, local forums and "wanted" ads in the user's own browser, works out where each person is (town, region, country) from evidence it can show, and writes each of them a short personal message in their own language (Slovenian, German, Croatian, Italian, English and more). Every quote is checked against a saved copy of the page, and the result is a ranked lead list built with GDPR in mind. It never sends, posts, likes or messages anything. It also has a business (B2B) mode, for finding companies that show the problem, such as employers who struggle to hire. Use for /web-lead-finder followed by a website (optionally a town, region or country, and "delodajalci", "podjetja" or "B2B"), or when someone asks to find local customers, leads, buyers or business clients in Slovenia or Europe ("najdi stranke", "poišči potencialne kupce", "poišči delodajalce", "find customers near me").
 ---
 
 # Web_Lead Finder
 
-`/web-lead-finder <website> [town, region or country]` does the whole job in one run:
+`/web-lead-finder <website> [town, region or country] [delodajalci | podjetja | B2B | posamezniki]` does the whole job in one run:
 
 1. Work out what the business sells and where it can serve customers.
 2. Search in the local language, in the places where local people really ask for help.
@@ -13,7 +13,12 @@ description: Finds real local people in Slovenia and the rest of Europe who have
 4. Write each person a personal message.
 5. Hand over a ranked list.
 
-Examples: `/web-lead-finder servis-novak.si Celje`, `/web-lead-finder mojaspletna.si Slovenija`, `/web-lead-finder shop.at "Avstrija, Slovenija"`.
+Examples: `/web-lead-finder servis-novak.si Celje`, `/web-lead-finder mojaspletna.si Slovenija`, `/web-lead-finder shop.at "Avstrija, Slovenija"`, `/web-lead-finder jobflick.com Slovenija delodajalci`.
+
+The last word decides **who** to look for:
+- "delodajalci", "podjetja", "B2B", "employers" or "companies": businesses only (business mode, `references/business-leads.md`);
+- "posamezniki", "iskalci" or "people": private people only;
+- nothing: whatever the website sells to. If it sells to both (a job platform serves job seekers and employers), search both, with half the page limits each.
 
 If no website was given, ask once for it (or for what they sell and where), then go. Don't stop between steps to ask permission. The person is usually not technical. **Talk to them in the language they write to you in** (often Slovenian), in plain, friendly words. Say what you're doing as you go ("Berem vašo spletno stran...", "Pregledujem lokalne skupine na Facebooku..."). Never show code or JSON unless they ask.
 
@@ -32,6 +37,8 @@ The folder this file is in is the skill folder (below, `SKILL_DIR`).
    - bots and competitors;
    - the business's own accounts;
    - anyone who isn't asking for, or complaining about, the problem the business solves.
+
+   **In business mode** the leads *are* businesses: an owner, manager or recruiter speaking for a business that shows the problem (for example "ne najdemo delavcev" or a job ad posted again and again). Still skip competitors (for a hiring platform: other job portals and recruitment or temp agencies), businesses that only advertise themselves with no sign of the problem, and the user's existing customers. `references/business-leads.md` has the details.
 
    Leave out anyone who seems to be under 18. A place is only "known" when you can point to the words that show it (see `references/locality.md`). Never guess a town from a name or a photo.
 5. **Collect as little personal data as possible.**
@@ -56,6 +63,7 @@ You need a browser you can drive: the **Claude in Chrome** extension (tools name
 Read the home page plus an About / O nas, Services / Storitve, Pricing / Cenik, Contact / Kontakt or Shop / Trgovina page. Note briefly:
 
 - **What they sell** and **who buys it**, and the **problems it solves** in the words a customer would complain with, not marketing words.
+- **Private people, businesses or both.** Look for signs such as "za podjetja", "za delodajalce", "B2B", a "for employers" page, or prices per employee or per job ad. Combine what you find with what the user typed (see the top of this file), and set `business.audiences` (`["people"]`, `["business"]` or both). For the business side, read `references/business-leads.md` now.
 - **What buyers wish they had**, and **what usually stops them** (price, trust, time, distance, "is it for me").
 - **The service area.** Use `references/locality.md` to set it from the strongest evidence:
   1. what the user typed after the website;
@@ -78,6 +86,7 @@ Read `references/locality.md` and `references/local-sources.md`. Then write a sh
   - **Local business:** local and regional Facebook groups first; then local forums and "wanted" ads; then Instagram and TikTok with the town name; then YouTube.
   - **National:** national Facebook groups and forums; then TikTok, Instagram and YouTube in the national language.
   - **Europe:** do the national plan for each target country (at most 3 countries per run), each in its own language.
+  - **Business side:** use the sources and words in `business-leads.md` ("iščemo", "še vedno iščemo", "ne najdemo delavcev", entrepreneur groups, repeated job ads).
 
 Tell the user the plan in one or two lines, then go.
 
@@ -106,7 +115,8 @@ For each person, decide:
   - `2`: has the problem and is open to help.
   - `1`: only mentions the topic.
 
-  Drop pure jokes and people who already found what they needed ("hvala, sem že našla").
+  Drop pure jokes and people who already found what they needed ("hvala, sem že našla"). For business leads, use the intent scale in `business-leads.md` (a repeated "še vedno iščemo" ad is a `2`).
+- **audience**: `person` or `business`. For a business, also record `company.name` and, if public, `company.website` (the company's own site, never a personal contact).
 - **location**: country, region, town, confidence (`high` / `medium` / `low` / `unknown`), and the exact evidence words. Use `references/locality.md`. Drop people clearly outside the service area. Keep "unknown" only for `national`/`europe` businesses, or when the source itself is local (a town's Facebook group gives `medium` confidence).
 - **date**: turn "pred 3 tedni", "3 t", "2 mes", "1 l" or "5d" into an approximate ISO date (`YYYY-MM-DD`) using today's date, and keep the raw text in `posted_raw`. Drop people older than 12 months unless the user asked for older posts.
 - **language**: the language they wrote in (`sl`, `hr`, `de`, `it`, `en`...).
@@ -120,7 +130,7 @@ If someone appears twice, keep their strongest entry.
 
 ## Step 6: Write a message for every person
 
-Read `references/messages.md` and write, for every person:
+Read `references/messages.md` (and, for business leads, the message section of `business-leads.md`: always the formal form, no emoji, one useful tip before the offer). Then write, for every person:
 
 - a `message`: a direct message in **their** language and the right form of address (in Slovenian, default to *vi*);
 - a `short_reply`: one or two sentences for a public reply;
@@ -141,7 +151,7 @@ Use `python3` on Mac and Linux. On Windows use `python` or `py`.
 
 On success the builder writes `lead-list.html` and `lead-list.csv` (semicolon-separated, so it opens correctly in Excel in Slovenia and most of Europe) and deletes `captures/`. Open `lead-list.html` for the user, then give a short summary in their language:
 
-- How many people, by priority (A, B, C), by source and by town or region.
+- How many people, by priority (A, B, C), by source and by town or region (and, when both were searched, how many people and how many businesses).
 - The three or four problems people mention most, in their own words.
 - Two or three example people, each with a quote, where they are and how you know, and the start of their message.
 - The privacy reminder: "Nič ni bilo poslano. Preverite vsako osebo, po želji prilagodite sporočilo in ga pošljite sami. Seznam vsebuje osebne podatke: uporabite ga za en stik in ga izbrišite do <datum>."
