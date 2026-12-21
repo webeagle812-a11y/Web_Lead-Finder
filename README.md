@@ -20,6 +20,8 @@ For each person you get:
 **It never sends anything.** You get a list page with "Copy message" buttons, and you send each message yourself.
 
 > 🇸🇮 **Na kratko:** Vpišite `/web-lead-finder vasa-stran.si Celje`. Claude v vašem brskalniku pregleda lokalne skupine na Facebooku, Instagram, TikTok, YouTube, forume (npr. med.over.net, Slo-Tech) in oglase »iščem« (npr. Bolha). Poišče ljudi iz vašega kraja, ki iščejo to, kar ponujate, in vsakemu napiše osebno sporočilo v slovenščini (z vikanjem). Nič ne pošlje sam: sporočila pošljete vi.
+>
+> 📖 **Navodila v slovenščini (delodajalci in kandidati):** [NAVODILA.md](NAVODILA.md)
 
 ## What's better than the original lead-finder
 
@@ -78,6 +80,7 @@ A run takes a few minutes. The list is saved in a `web-lead-finder/<site>-<date>
 
 ## Files
 
+- `NAVODILA.md`: short user guide in Slovenian (employers and job seekers, what to watch out for).
 - `SKILL.md`: the steps Claude follows.
 - `references/locality.md`: service area, location evidence, Slovenian regions and towns, telling languages apart, European cues.
 - `references/local-sources.md`: where locals ask for help, in Slovenia and the rest of Europe.
