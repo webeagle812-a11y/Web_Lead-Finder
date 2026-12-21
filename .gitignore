@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+# Real runs hold personal data: never commit them.
+web-lead-finder/
+lead-list.html
+lead-list.csv
+lead-list.md
+captures/
+!examples/sample-run/captures/

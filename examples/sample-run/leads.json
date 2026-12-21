@@ -1,0 +1,104 @@
+{
+  "version": 2,
+  "run_date": "2026-12-21",
+  "business": {
+    "name": "Servis Primer (example)",
+    "website": "https://example.com",
+    "sells": "Popravila gospodinjskih aparatov na domu",
+    "buyers": "Gospodinjstva v Celju z okolico",
+    "language": "sl",
+    "owner_first_name": "Marko",
+    "retention_days": 30,
+    "max_age_days": 365,
+    "service_area": {
+      "type": "local",
+      "countries": ["SI"],
+      "regions": ["Savinjska"],
+      "towns": ["Celje", "Žalec", "Šentjur"]
+    }
+  },
+  "leads": [
+    {
+      "source": {
+        "platform": "facebook",
+        "kind": "post",
+        "author": "Ana Kos",
+        "author_url": "https://www.facebook.com/ana.kos.example",
+        "group": "Celje in okolica",
+        "url": "https://www.facebook.com/groups/1234567890/posts/1111111111/",
+        "posted": "2026-12-14",
+        "posted_raw": "1 t",
+        "text": "A kdo priporoča koga za popravilo pralnega stroja v Celju? Spet pušča spodaj, prejšnji serviser je samo zaračunal pa nič popravil 🙄"
+      },
+      "language": "sl",
+      "location": {"country": "SI", "region": "Savinjska", "town": "Celje", "confidence": "high", "evidence": ["v Celju"]},
+      "intent": 3,
+      "sensitive": false,
+      "problem": ["Spet pušča spodaj"],
+      "wish": ["A kdo priporoča koga za popravilo pralnega stroja"],
+      "objection": ["prejšnji serviser je samo zaračunal pa nič popravil"],
+      "why": "Išče serviserja za pralni stroj v Celju; slaba izkušnja s prejšnjim.",
+      "message": "Pozdravljeni! V skupini Celje in okolica ste napisali, da pralni stroj »spet pušča spodaj«. Najpogosteje je kriva odtočna cev ali tesnilo na vratih, kar je hitro popravilo. Servisiram v Celju z okolico in ceno vedno povem vnaprej. Vam pošljem okvirni znesek? Če ne želite, da vam še pišem, mi samo odpišite. Lep pozdrav, Marko",
+      "short_reply": "Pri puščanju spodaj je pogosto kriva odtočna cev ali tesnilo na vratih. Lahko vam v zasebno pošljem, kaj preveriti.",
+      "send_how": "Odgovorite pod objavo v skupini (najprej preverite pravila skupine) ali pošljite zasebno sporočilo."
+    },
+    {
+      "source": {
+        "platform": "facebook",
+        "kind": "comment",
+        "author": "Miha Zupan",
+        "author_url": "https://www.facebook.com/miha.zupan.example",
+        "group": "Celje in okolica",
+        "url": "https://www.facebook.com/groups/1234567890/posts/1111111111/?comment_id=222",
+        "posted": "2026-12-15",
+        "posted_raw": "6 d",
+        "text": "Tud mene zanima, pomivalni stroj nam ne greje vode, smo iz Žalca. Ampak nočem dat 150 € samo za prihod.",
+        "on": {"author": "Ana Kos", "text": "A kdo priporoča koga za popravilo pralnega stroja v Celju?"}
+      },
+      "language": "sl",
+      "location": {"country": "SI", "region": "Savinjska", "town": "Žalec", "confidence": "high", "evidence": ["smo iz Žalca"]},
+      "intent": 2,
+      "sensitive": false,
+      "problem": ["pomivalni stroj nam ne greje vode"],
+      "wish": [],
+      "objection": ["nočem dat 150 € samo za prihod"],
+      "why": "Pomivalni stroj ne greje; skrbi ga cena prihoda.",
+      "message": "Pozdravljeni! Pod objavo v skupini Celje in okolica ste napisali, da pomivalni stroj »ne greje vode«. Pogosto gre za grelec ali termostat. Do Žalca pridem, ceno prihoda in popravila pa povem vnaprej, preden kar koli začnem. Vam jo pošljem? Če ne želite, da vam še pišem, mi samo odpišite. Lep pozdrav, Marko",
+      "short_reply": "Ko stroj ne greje, je najpogosteje kriv grelec ali termostat. Če želite, vam v zasebno pošljem, kaj preveriti.",
+      "send_how": "Odgovorite na komentar v skupini ali pošljite zasebno sporočilo."
+    },
+    {
+      "source": {
+        "platform": "classifieds",
+        "site": "Bolha",
+        "kind": "wanted_ad",
+        "author": "",
+        "author_url": "",
+        "url": "https://www.bolha.com/primer-oglasa-iscem-serviserja",
+        "posted": "2026-12-02",
+        "posted_raw": "2. 12. 2026",
+        "author_location": "Lokacija: Šentjur",
+        "text": "Iščem serviserja za sušilni stroj Gorenje, ne suši več, samo se vrti. Prosim samo resne ponudbe, po možnosti še ta teden."
+      },
+      "language": "sl",
+      "location": {"country": "SI", "region": "Savinjska", "town": "Šentjur", "confidence": "high", "evidence": ["Šentjur"]},
+      "intent": 3,
+      "sensitive": false,
+      "problem": ["ne suši več, samo se vrti"],
+      "wish": ["Iščem serviserja za sušilni stroj Gorenje"],
+      "objection": [],
+      "why": "Oglas »iščem« za serviserja sušilnega stroja v Šentjurju, ta teden.",
+      "message": "Pozdravljeni! Berem vaš oglas, da sušilni stroj »ne suši več, samo se vrti«. Pri Gorenjevih sušilnikih je to pogosto grelec ali varovalka. Ta teden imam še prost termin v Šentjurju. Vam pošljem ponudbo? Lep pozdrav, Marko",
+      "short_reply": "",
+      "send_how": "Odgovorite prek sporočil na oglasu na Bolhi."
+    }
+  ],
+  "insights": [
+    {
+      "theme": "Serviserji ne povedo cene vnaprej",
+      "quotes": [
+        {"quote": "cene nam ni povedal vnaprej", "source_text": "Prišel je hitro, ampak cene nam ni povedal vnaprej in račun je bil dvakrat višji.", "url": "", "platform": "reviews"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Ana Kos",
+    "profile": "https://www.facebook.com/ana.kos.example",
+    "link": "https://www.facebook.com/groups/1234567890/posts/1111111111/",
+    "meta": "Ana Kos · 1 t · A kdo priporoča koga za popravilo pralnega stroja v Celju? Spet pušča spodaj, prejšnji serviser je samo zaračunal pa nič popravil 🙄 Odgovori"
+  },
+  {
+    "name": "Miha Zupan",
+    "profile": "https://www.facebook.com/miha.zupan.example",
+    "link": "https://www.facebook.com/groups/1234567890/posts/1111111111/?comment_id=222",
+    "meta": "Miha Zupan · 6 d · Tud mene zanima, pomivalni stroj nam ne greje vode, smo iz Žalca. Ampak nočem dat 150 € samo za prihod. Odgovori"
+  },
+  {
+    "name": "Sara Novak",
+    "profile": "https://www.facebook.com/sara.novak.example",
+    "link": "https://www.facebook.com/groups/1234567890/posts/1111111111/?comment_id=333",
+    "meta": "Sara Novak · 5 d · Pišite Ani v zasebno, mi smo imeli super izkušnjo! Odgovori"
+  }
+]
